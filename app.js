@@ -1,6 +1,6 @@
 
 // ==================================================
-// QUOTEKIT v0.10.0
+// QUOTEKIT v0.11.0
 // COMPLETE CLOUD APPLICATION
 // ==================================================
 
@@ -188,7 +188,16 @@ const translations = {
     allQuotes: "All quotes",
     acceptedQuotes: "Accepted",
     analyticsLoading: "No quote activity in this period.",
-    invalidVat: "Enter a VAT rate between 0 and 100."
+    invalidVat: "Enter a VAT rate between 0 and 100.",
+    companyRegistration: "Registration number",
+    companyVat: "VAT number",
+    bankName: "Bank name",
+    bankAccount: "IBAN / Account number",
+    bankSwift: "SWIFT / BIC",
+    signatureTitle: "Signatures",
+    companySignature: "For the company",
+    customerSignature: "Customer acceptance",
+    signatureDate: "Date"
   },
 
 
@@ -349,7 +358,16 @@ const translations = {
     allQuotes: "Все предложения",
     acceptedQuotes: "Принятые",
     analyticsLoading: "За этот период предложений нет.",
-    invalidVat: "Введите ставку НДС от 0 до 100."
+    invalidVat: "Введите ставку НДС от 0 до 100.",
+    companyRegistration: "Регистрационный номер",
+    companyVat: "Номер НДС",
+    bankName: "Название банка",
+    bankAccount: "IBAN / номер счёта",
+    bankSwift: "SWIFT / BIC",
+    signatureTitle: "Подписи",
+    companySignature: "От имени компании",
+    customerSignature: "Согласие клиента",
+    signatureDate: "Дата"
   },
 
 
@@ -504,7 +522,16 @@ const translations = {
     localSaved: "Saglabāts lokāli. Sinhronizācija neizdevās.",
 
     invalidDiscount: "Ievadiet derīgu atlaidi.",
-    invalidVat: "Ievadiet PVN likmi no 0 līdz 100."
+    invalidVat: "Ievadiet PVN likmi no 0 līdz 100.",
+    companyRegistration: "Reģistrācijas numurs",
+    companyVat: "PVN maksātāja numurs",
+    bankName: "Bankas nosaukums",
+    bankAccount: "IBAN / konta numurs",
+    bankSwift: "SWIFT / BIC",
+    signatureTitle: "Paraksti",
+    companySignature: "Uzņēmuma vārdā",
+    customerSignature: "Klienta piekrišana",
+    signatureDate: "Datums"
   }
 
 };
@@ -562,6 +589,11 @@ function createEmptyProfile() {
     email: "",
     phone: "",
     address: "",
+    registrationNumber: "",
+    vatNumber: "",
+    bankName: "",
+    bankAccount: "",
+    bankSwift: "",
     logo: "",
     color: DEFAULT_COLOR
   };
@@ -897,6 +929,11 @@ function normalizeProfile(profile) {
     email: String(profile.email || ""),
     phone: String(profile.phone || ""),
     address: String(profile.address || ""),
+    registrationNumber: String(profile.registrationNumber || ""),
+    vatNumber: String(profile.vatNumber || ""),
+    bankName: String(profile.bankName || ""),
+    bankAccount: String(profile.bankAccount || ""),
+    bankSwift: String(profile.bankSwift || ""),
 
     logo:
       typeof profile.logo === "string" &&
@@ -2558,7 +2595,15 @@ function updatePreview() {
       : "",
 
     profile.address
-      ? `<p>${escapeHTML(profile.address).replace(/\n/g, "<br>")}</p>`
+      ? `<p>${escapeHTML(profile.address).replace(/\\n/g, "<br>")}</p>`
+      : "",
+
+    profile.registrationNumber
+      ? `<p>${escapeHTML(translate("companyRegistration"))}: ${escapeHTML(profile.registrationNumber)}</p>`
+      : "",
+
+    profile.vatNumber
+      ? `<p>${escapeHTML(translate("companyVat"))}: ${escapeHTML(profile.vatNumber)}</p>`
       : ""
 
   ].join("");
@@ -2719,6 +2764,31 @@ function updatePreview() {
       </div>
     ` : ""}
 
+
+    ${(profile.bankName || profile.bankAccount || profile.bankSwift) ? `
+      <div class="document-extra document-bank-details">
+        <strong>${translate("payment")}</strong>
+        ${profile.bankName ? `<p>${translate("bankName")}: ${escapeHTML(profile.bankName)}</p>` : ""}
+        ${profile.bankAccount ? `<p>${translate("bankAccount")}: ${escapeHTML(profile.bankAccount)}</p>` : ""}
+        ${profile.bankSwift ? `<p>${translate("bankSwift")}: ${escapeHTML(profile.bankSwift)}</p>` : ""}
+      </div>
+    ` : ""}
+
+    <section class="document-signatures">
+      <strong class="signature-heading">${translate("signatureTitle")}</strong>
+      <div class="signature-grid">
+        <div class="signature-cell">
+          <span>${translate("companySignature")}</span>
+          <div class="signature-line"></div>
+          <small>${translate("signatureDate")}: __________________</small>
+        </div>
+        <div class="signature-cell">
+          <span>${translate("customerSignature")}</span>
+          <div class="signature-line"></div>
+          <small>${translate("signatureDate")}: __________________</small>
+        </div>
+      </div>
+    </section>
 
     <div class="document-footer">
       ${translate("documentFooter")}
@@ -3541,6 +3611,11 @@ function setProfileFields() {
   $("companyPhone").value = companyProfile.phone || "";
 
   $("companyAddress").value = companyProfile.address || "";
+  $("companyRegistration").value = companyProfile.registrationNumber || "";
+  $("companyVat").value = companyProfile.vatNumber || "";
+  $("bankName").value = companyProfile.bankName || "";
+  $("bankAccount").value = companyProfile.bankAccount || "";
+  $("bankSwift").value = companyProfile.bankSwift || "";
 
   $("companyColor").value = safeColor(companyProfile.color);
 
@@ -3558,6 +3633,11 @@ async function saveCompanyProfile() {
     phone: $("companyPhone").value.trim(),
 
     address: $("companyAddress").value.trim(),
+    registrationNumber: $("companyRegistration").value.trim(),
+    vatNumber: $("companyVat").value.trim(),
+    bankName: $("bankName").value.trim(),
+    bankAccount: $("bankAccount").value.trim(),
+    bankSwift: $("bankSwift").value.trim(),
 
     logo: pendingLogo !== null
       ? pendingLogo
@@ -3804,7 +3884,7 @@ function exportBackup() {
 
     app: "QuoteKit",
 
-    version: "0.8.4",
+    version: "0.11.0",
 
     exportedAt: new Date().toISOString(),
 
