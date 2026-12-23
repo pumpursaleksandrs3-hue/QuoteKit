@@ -3395,6 +3395,12 @@ function updateSavedQuotes() {
             Email
           </button>
 
+          ${quote.shareToken ? `
+            <button type="button" class="secondary-button" data-revoke-share="${escapeHTML(quote.id)}">
+              ${currentLanguage === "ru" ? "Отозвать ссылку" : currentLanguage === "lv" ? "Atsaukt saiti" : "Revoke link"}
+            </button>
+          ` : ""}
+
 
           <button
             type="button"
@@ -3435,41 +3441,68 @@ function updateSavedQuotes() {
     button.addEventListener("click", async () => {
       const quote = savedQuotes.find(item => item.id === button.dataset.copyShare);
       if (!quote) return;
+      button.disabled = true;
       try {
-        const link = createPublicQuoteLink(quote);
+        const link = await createOrGetPublicQuoteLink(quote);
         await navigator.clipboard.writeText(link);
-        const original = button.textContent;
         button.textContent = currentLanguage === "ru" ? "Скопировано!" : currentLanguage === "lv" ? "Nokopēts!" : "Copied!";
-        setTimeout(() => { button.textContent = original; }, 1800);
+        setTimeout(() => { button.textContent = currentLanguage === "ru" ? "Копировать ссылку" : currentLanguage === "lv" ? "Kopēt saiti" : "Copy link"; }, 1800);
       } catch (error) {
         console.error("Quote link copy failed:", error);
-        alert("Could not copy the link. Please check browser clipboard permissions.");
-      }
+        alert(error.message || "Could not create or copy the link.");
+      } finally { button.disabled = false; }
     });
   });
 
   container.querySelectorAll("[data-email-share]").forEach(button => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const quote = savedQuotes.find(item => item.id === button.dataset.emailShare);
       if (!quote) return;
       if (!quote.customerEmail) {
-        alert("Add the customer's email address to this quote first.");
+        alert(currentLanguage === "ru" ? "Сначала добавь Email клиента в предложение." : currentLanguage === "lv" ? "Vispirms pievieno klienta e-pastu piedāvājumam." : "Add the customer email address to this quote first.");
         return;
       }
-      const link = createPublicQuoteLink(quote);
-      const subject = `Quote ${quote.quoteNumber || ""} from ${companyProfile.name || "QuoteKit"}`.trim();
-      const body = [
-        `Hello ${quote.customerName || ""},`,
-        "",
-        "Please find your quotation at the link below:",
-        link,
-        "",
-        `Total: ${formatMoney(getQuoteTotal(quote), quote.currency || "EUR")}`,
-        "",
-        "Kind regards,",
-        companyProfile.name || ""
-      ].join("\\n");
-      window.location.href = `mailto:${encodeURIComponent(quote.customerEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      button.disabled = true;
+      try {
+        await createOrGetPublicQuoteLink(quote);
+        const { data, error } = await supabaseClient.functions.invoke("quotekit-share", {
+          body: { action: "send", token: quote.shareToken, recipient: quote.customerEmail }
+        });
+        if (error) throw error;
+        if (!data?.sent) throw new Error(data?.error || "Email could not be sent.");
+        quote.status = "sent";
+        saveQuotesToStorage();
+        await syncQuoteToCloud(quote);
+        updateSavedQuotes();
+        alert(currentLanguage === "ru" ? "Предложение отправлено на " + quote.customerEmail : currentLanguage === "lv" ? "Piedāvājums nosūtīts uz " + quote.customerEmail : "Quotation sent to " + quote.customerEmail);
+      } catch (error) {
+        console.error("Quote email send failed:", error);
+        alert(error.message || "Could not send the email.");
+      } finally { button.disabled = false; }
+    });
+  });
+
+  container.querySelectorAll("[data-revoke-share]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const quote = savedQuotes.find(item => item.id === button.dataset.revokeShare);
+      if (!quote?.shareToken) return;
+      const prompt = currentLanguage === "ru" ? "Отключить публичную ссылку?" : currentLanguage === "lv" ? "Atsaukt publisko saiti?" : "Revoke this public link?";
+      if (!confirm(prompt)) return;
+      button.disabled = true;
+      try {
+        const { error } = await supabaseClient.functions.invoke("quotekit-share", {
+          body: { action: "revoke", token: quote.shareToken }
+        });
+        if (error) throw error;
+        quote.shareToken = "";
+        saveQuotesToStorage();
+        await syncQuoteToCloud(quote);
+        updateSavedQuotes();
+      } catch (error) {
+        console.error("Quote link revoke failed:", error);
+        alert(error.message || "Could not revoke the link.");
+        button.disabled = false;
+      }
     });
   });
 
@@ -3513,43 +3546,50 @@ function updateSavedQuotes() {
 // Do not include confidential information in a shared quotation.
 // ==================================================
 
-function createPublicQuoteLink(quote) {
-  const company = quote.company && typeof quote.company === "object"
-    ? quote.company
-    : {};
-  const publicQuote = {
-    quoteNumber: quote.quoteNumber || "",
-    quoteDate: quote.quoteDate || "",
-    validUntil: quote.validUntil || "",
-    currency: quote.currency || "EUR",
-    customerName: quote.customerName || "",
-    customerEmail: quote.customerEmail || "",
+function getPublicQuotePayload(quote) {
+  const company = quote.company && typeof quote.company === "object" ? quote.company : {};
+  return {
+    quoteNumber: quote.quoteNumber || "", quoteDate: quote.quoteDate || "",
+    validUntil: quote.validUntil || "", currency: quote.currency || "EUR",
+    customerName: quote.customerName || "", customerEmail: quote.customerEmail || "",
     customerPhone: quote.customerPhone || "",
-    items: Array.isArray(quote.items)
-      ? quote.items.map(item => ({
-          description: String(item.description || ""),
-          quantity: Number(item.quantity) || 0,
-          price: Number(item.price) || 0
-        }))
-      : [],
-    total: getQuoteTotal(quote),
-    totals: quote.totals || null,
-    status: safeStatus(quote.status),
-    paymentTerms: quote.paymentTerms || "",
+    items: Array.isArray(quote.items) ? quote.items.map(item => ({
+      description: String(item.description || ""), quantity: Number(item.quantity) || 0,
+      price: Number(item.price) || 0
+    })) : [],
+    total: getQuoteTotal(quote), totals: quote.totals || null,
+    status: safeStatus(quote.status), paymentTerms: quote.paymentTerms || "",
     quoteNotes: quote.quoteNotes || "",
     company: {
-      name: company.name || "",
-      email: company.email || "",
-      phone: company.phone || "",
-      address: company.address || "",
-      registrationNumber: company.registrationNumber || "",
-      vatNumber: company.vatNumber || "",
-      color: safeColor(company.color)
+      name: company.name || "", email: company.email || "", phone: company.phone || "",
+      address: company.address || "", registrationNumber: company.registrationNumber || "",
+      vatNumber: company.vatNumber || "", color: safeColor(company.color)
     }
   };
-  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(publicQuote))));
-  const basePath = window.location.href.split("#")[0].replace(/index\.html?(?:\?.*)?$/i, "");
-  return `${basePath}share.html#data=${encodeURIComponent(encoded)}`;
+}
+
+async function createOrGetPublicQuoteLink(quote) {
+  if (!currentUser || !supabaseClient) throw new Error("Sign in to create a secure public link.");
+  if (quote.shareToken) {
+    const existing = await supabaseClient.functions.invoke("quotekit-share", {
+      body: { action: "get", token: quote.shareToken }
+    });
+    if (!existing.error && existing.data?.quote) {
+      const base = window.location.href.split("#")[0].replace(/index\.html?(?:\?.*)?$/i, "");
+      return base + "share.html?token=" + encodeURIComponent(quote.shareToken);
+    }
+    quote.shareToken = "";
+  }
+  const { data, error } = await supabaseClient.functions.invoke("quotekit-share", {
+    body: { action: "create", quoteId: String(quote.id), quote: getPublicQuotePayload(quote) }
+  });
+  if (error) throw error;
+  if (!data?.token) throw new Error(data?.error || "Could not create a share link.");
+  quote.shareToken = data.token;
+  saveQuotesToStorage();
+  await syncQuoteToCloud(quote);
+  const base = window.location.href.split("#")[0].replace(/index\.html?(?:\?.*)?$/i, "");
+  return base + "share.html?token=" + encodeURIComponent(data.token);
 }
 
 
