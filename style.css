@@ -1,6 +1,6 @@
 
 /* ==================================================
-   QUOTEKIT v0.10.0 — CLOUD DESIGN
+   QUOTEKIT v0.11.0 — CLOUD DESIGN
 ================================================== */
 
 :root {
@@ -1790,4 +1790,27 @@ input[type="file"] {
   .company-logo { max-width: 140px !important; max-height: 70px !important; }
 
   a { color: inherit !important; text-decoration: none !important; }
+}
+
+
+/* ==================================================
+   COMPANY LEGAL / BANK DETAILS + SIGNATURES — v0.11.0
+================================================== */
+.document-bank-details { border-left-color: var(--document-accent); }
+.document-signatures {
+  margin-top: 30px; padding-top: 16px; border-top: 1px solid #e7e9ef;
+  break-inside: avoid; page-break-inside: avoid;
+}
+.signature-heading {
+  display: block; margin-bottom: 20px; color: #737b8c; font-size: 9px;
+  font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+}
+.signature-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 34px; }
+.signature-cell { min-width: 0; color: #333846; font-size: 10px; }
+.signature-cell > span { display: block; font-weight: 700; }
+.signature-line { height: 34px; margin-top: 8px; border-bottom: 1px solid #8e93a0; }
+.signature-cell small { display: block; margin-top: 7px; color: #737b8c; font-size: 9px; }
+@media (max-width: 520px) { .signature-grid { gap: 18px; } .signature-cell { font-size: 9px; } }
+@media print {
+  .document-signatures, .document-bank-details { break-inside: avoid; page-break-inside: avoid; }
 }
