@@ -1,0 +1,546 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="QuoteKit - Professional cloud quotation management.">
+  <title>QuoteKit v0.6</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- AUTHENTICATION -->
+  <section id="authScreen" class="auth-screen">
+
+    <div class="auth-card">
+
+      <div class="auth-brand">
+        <div class="brand-icon">Q</div>
+        <span>QuoteKit</span>
+      </div>
+
+      <p class="auth-version">CLOUD EDITION · v0.6</p>
+
+      <h1 id="authTitle">Welcome back</h1>
+
+      <p id="authSubtitle" class="auth-description">
+        Sign in to manage your business quotations.
+      </p>
+
+      <div class="auth-tabs">
+        <button type="button" id="authTabLogin" class="auth-tab active">
+          Sign in
+        </button>
+
+        <button type="button" id="authTabRegister" class="auth-tab">
+          Create account
+        </button>
+      </div>
+
+      <form id="authForm">
+
+        <div class="field">
+          <label for="authEmail" id="authEmailLabel">Email address</label>
+
+          <input
+            id="authEmail"
+            type="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="authPassword" id="authPasswordLabel">Password</label>
+
+          <input
+            id="authPassword"
+            type="password"
+            placeholder="At least 8 characters"
+            autocomplete="current-password"
+            minlength="6"
+            required
+          >
+        </div>
+
+        <button id="authSubmit" type="submit" class="primary-button full-button">
+          Sign in
+        </button>
+
+      </form>
+
+      <p id="authMessage" class="auth-message" aria-live="polite"></p>
+
+      <div class="auth-divider">
+        <span>OR</span>
+      </div>
+
+      <button type="button" id="offlineMode" class="secondary-button full-button">
+        Continue without an account
+      </button>
+
+      <p class="auth-footer">
+        Your quotations belong to your account when cloud sync is enabled.
+      </p>
+
+    </div>
+
+  </section>
+
+
+  <!-- APPLICATION -->
+  <div class="app" id="appShell" hidden>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+      <div>
+
+        <div class="brand">
+          <div class="brand-icon">Q</div>
+          <span>QuoteKit</span>
+        </div>
+
+        <nav class="navigation">
+
+          <p class="nav-label">WORKSPACE</p>
+
+          <button type="button" class="nav-item active" id="navCreate">
+            ✚ <span data-i18n="create">Create quote</span>
+          </button>
+
+          <button type="button" class="nav-item" id="navSaved">
+            ▤ <span data-i18n="saved">Saved quotes</span>
+          </button>
+
+          <button type="button" class="nav-item" id="navSettings">
+            ⚙ <span data-i18n="settings">Company settings</span>
+          </button>
+
+        </nav>
+
+      </div>
+
+      <div class="sidebar-bottom">
+        <p>QUOTEKIT v0.6</p>
+        <span>Cloud quotation platform</span>
+      </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+      <!-- TOP BAR -->
+      <header class="topbar">
+
+        <div>
+          <h1 id="pageTitle">Create a quote</h1>
+          <p id="pageSubtitle">Build professional price estimates.</p>
+        </div>
+
+        <div class="topbar-controls">
+
+          <span id="cloudStatus" class="cloud-status offline">
+            Offline
+          </span>
+
+          <span id="userEmail" class="user-email"></span>
+
+          <select id="languageSelect" aria-label="Language">
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+            <option value="lv">Latviešu</option>
+          </select>
+
+          <button type="button" id="logoutButton" class="secondary-button logout-button">
+            Sign out
+          </button>
+
+        </div>
+
+      </header>
+
+
+      <!-- CREATE QUOTE -->
+      <section class="workspace" id="createSection">
+
+        <div class="editor">
+
+          <!-- CUSTOMER -->
+          <section class="panel">
+
+            <h2 data-i18n="customer">Customer information</h2>
+
+            <div class="field">
+              <label for="customerName" data-i18n="customerName">
+                Customer name
+              </label>
+
+              <input id="customerName" type="text" placeholder="John Smith">
+            </div>
+
+            <div class="field">
+              <label for="customerEmail" data-i18n="customerEmail">
+                Email
+              </label>
+
+              <input id="customerEmail" type="email" placeholder="john@email.com">
+            </div>
+
+            <div class="field">
+              <label for="customerPhone" data-i18n="customerPhone">
+                Phone
+              </label>
+
+              <input id="customerPhone" type="tel" placeholder="+371...">
+            </div>
+
+          </section>
+
+
+          <!-- QUOTE DETAILS -->
+          <section class="panel">
+
+            <h2 data-i18n="details">Quote details</h2>
+
+            <div class="field">
+              <label for="quoteNumber" data-i18n="quoteNumber">
+                Quote number
+              </label>
+
+              <input id="quoteNumber" type="text">
+            </div>
+
+            <div class="field">
+              <label for="currency" data-i18n="currency">
+                Currency
+              </label>
+
+              <select id="currency">
+                <option value="EUR">EUR (€)</option>
+                <option value="USD">USD ($)</option>
+                <option value="GBP">GBP (£)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="quoteDate" data-i18n="date">Date</label>
+              <input id="quoteDate" type="date">
+            </div>
+
+            <div class="field">
+              <label for="validUntil" data-i18n="validUntil">
+                Valid until
+              </label>
+
+              <input id="validUntil" type="date">
+            </div>
+
+            <div class="field">
+              <label for="quoteStatus" data-i18n="status">Status</label>
+
+              <select id="quoteStatus">
+                <option value="draft">Draft</option>
+                <option value="sent">Sent</option>
+                <option value="accepted">Accepted</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="quoteTemplate" data-i18n="template">
+                Document template
+              </label>
+
+              <select id="quoteTemplate">
+                <option value="classic">Classic</option>
+                <option value="modern">Modern</option>
+                <option value="minimal">Minimal</option>
+              </select>
+            </div>
+
+          </section>
+
+
+          <!-- ITEMS -->
+          <section class="panel">
+
+            <div class="panel-heading">
+
+              <h2 data-i18n="items">Products and services</h2>
+
+              <button type="button" id="addItem" class="primary-button">
+                + <span data-i18n="addItem">Add item</span>
+              </button>
+
+            </div>
+
+            <div id="itemsContainer"></div>
+
+          </section>
+
+
+          <!-- TAX AND DISCOUNT -->
+          <section class="panel">
+
+            <h2 data-i18n="calculation">Tax and discount</h2>
+
+            <div class="calculation-grid">
+
+              <div class="field">
+                <label for="discountRate" data-i18n="discount">
+                  Discount
+                </label>
+
+                <input id="discountRate" type="number" min="0" step="0.01" value="0">
+              </div>
+
+              <div class="field">
+                <label for="discountType" data-i18n="discountType">
+                  Discount type
+                </label>
+
+                <select id="discountType">
+                  <option value="percent">Percentage (%)</option>
+                  <option value="fixed">Fixed amount</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="vatRate" data-i18n="vat">VAT (%)</label>
+
+                <input id="vatRate" type="number" min="0" max="100" step="0.01" value="21">
+              </div>
+
+            </div>
+
+          </section>
+
+
+          <!-- PAYMENT -->
+          <section class="panel">
+
+            <h2 data-i18n="payment">Payment terms</h2>
+
+            <textarea
+              id="paymentTerms"
+              rows="3"
+              data-i18n-placeholder="paymentPlaceholder"
+              placeholder="Payment due within 14 days..."
+            ></textarea>
+
+          </section>
+
+
+          <!-- NOTES -->
+          <section class="panel">
+
+            <h2 data-i18n="notes">Additional notes</h2>
+
+            <textarea
+              id="quoteNotes"
+              rows="3"
+              data-i18n-placeholder="notesPlaceholder"
+              placeholder="Additional information..."
+            ></textarea>
+
+          </section>
+
+
+          <!-- ACTIONS -->
+          <section class="panel editor-actions">
+
+            <button type="button" id="newQuote" class="secondary-button full-button">
+              + <span data-i18n="newQuote">New quote</span>
+            </button>
+
+            <button type="button" id="saveQuote" class="primary-button full-button">
+              Save quote
+            </button>
+
+            <button type="button" id="printQuote" class="secondary-button full-button">
+              Download PDF / Print
+            </button>
+
+          </section>
+
+        </div>
+
+
+        <!-- LIVE PREVIEW -->
+        <div class="preview-column">
+
+          <div class="preview-heading">
+            <h2 data-i18n="preview">Live preview</h2>
+            <span class="live-indicator">● LIVE</span>
+          </div>
+
+          <div id="quotePreview" class="quote-document">
+            <div id="previewContent"></div>
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- SAVED QUOTES -->
+      <section id="savedSection" hidden>
+
+        <div class="stats-grid">
+
+          <div class="stat-card">
+            <span data-i18n="statTotal">Total quotes</span>
+            <strong id="statsTotal">0</strong>
+          </div>
+
+          <div class="stat-card">
+            <span data-i18n="statAccepted">Accepted</span>
+            <strong id="statsAccepted">0</strong>
+          </div>
+
+          <div class="stat-card">
+            <span data-i18n="statValue">Accepted value</span>
+            <strong id="statsValue">€0.00</strong>
+          </div>
+
+        </div>
+
+
+        <section class="panel saved-panel">
+
+          <div class="panel-heading">
+
+            <h2 data-i18n="saved">Saved quotes</h2>
+
+            <input
+              id="quoteSearch"
+              class="search-input"
+              type="search"
+              data-i18n-placeholder="searchPlaceholder"
+              placeholder="Search quotes..."
+            >
+
+          </div>
+
+          <div id="savedQuotes"></div>
+
+        </section>
+
+      </section>
+
+
+      <!-- COMPANY SETTINGS -->
+      <section id="settingsSection" class="panel" hidden>
+
+        <h2 data-i18n="companySettings">Company profile</h2>
+
+        <p class="settings-description" data-i18n="companyDescription">
+          Add your business information. It will appear on your quotes.
+        </p>
+
+        <div class="settings-form">
+
+          <div class="field">
+            <label for="companyName" data-i18n="companyName">Company name</label>
+            <input id="companyName" type="text" placeholder="My Company">
+          </div>
+
+          <div class="field">
+            <label for="companyEmail" data-i18n="companyEmail">Company email</label>
+            <input id="companyEmail" type="email" placeholder="company@email.com">
+          </div>
+
+          <div class="field">
+            <label for="companyPhone" data-i18n="companyPhone">Company phone</label>
+            <input id="companyPhone" type="tel" placeholder="+371...">
+          </div>
+
+          <div class="field">
+            <label for="companyAddress" data-i18n="companyAddress">Company address</label>
+
+            <textarea
+              id="companyAddress"
+              rows="2"
+              placeholder="Street, City, Country"
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <label for="companyLogo" data-i18n="companyLogo">Company logo</label>
+
+            <input
+              id="companyLogo"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+            >
+          </div>
+
+          <div class="logo-preview-area">
+            <p data-i18n="logoPreview">Logo preview</p>
+            <div id="logoPreview" class="logo-preview">No logo</div>
+          </div>
+
+          <div class="field color-field">
+            <label for="companyColor" data-i18n="companyColor">
+              Company brand color
+            </label>
+
+            <input id="companyColor" type="color" value="#7667f5">
+          </div>
+
+          <button type="button" id="saveProfile" class="primary-button full-button">
+            Save company profile
+          </button>
+
+        </div>
+
+
+        <!-- BACKUP -->
+        <div class="backup-section">
+
+          <h2 data-i18n="backupTitle">Data backup</h2>
+
+          <p data-i18n="backupDescription">
+            Export your quotes and company profile, or restore them from a backup.
+          </p>
+
+          <button type="button" id="exportBackup" class="primary-button">
+            ↓ <span data-i18n="exportBackup">Export backup</span>
+          </button>
+
+          <div class="field">
+            <label for="importBackup" data-i18n="importBackup">
+              Restore backup from JSON
+            </label>
+
+            <input
+              id="importBackup"
+              type="file"
+              accept=".json,application/json"
+            >
+          </div>
+
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+
+  <!-- SUPABASE SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- APP -->
+  <script src="app.js"></script>
+
+</body>
+</html>
