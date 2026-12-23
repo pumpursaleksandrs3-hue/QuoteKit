@@ -164,6 +164,7 @@ const translations = {
     authEmail: "Email address",
     authPassword: "Password",
     authLoginButton: "Sign in",
+    authForgotPassword: "Forgot password?", authResetEmailSent: "If an account exists for this email, a password reset link has been sent.", authResetPrompt: "Enter your new password (at least 8 characters):", authResetSuccess: "Your password has been updated. You can now sign in.",
     authRegisterButton: "Create account",
     authOffline: "Continue without an account",
     authCheckEmail: "Registration successful. Check your email to confirm your account.",
@@ -322,6 +323,7 @@ const translations = {
     authEmail: "Электронная почта",
     authPassword: "Пароль",
     authLoginButton: "Войти",
+    authForgotPassword: "Забыли пароль?", authResetEmailSent: "Если аккаунт с таким Email существует, ссылка для сброса пароля отправлена.", authResetPrompt: "Введите новый пароль (не менее 8 символов):", authResetSuccess: "Пароль обновлён. Теперь можете войти.",
     authRegisterButton: "Создать аккаунт",
     authOffline: "Продолжить без аккаунта",
     authCheckEmail: "Регистрация успешна. Проверьте почту и подтвердите аккаунт.",
@@ -480,6 +482,7 @@ const translations = {
     authEmail: "E-pasta adrese",
     authPassword: "Parole",
     authLoginButton: "Pieteikties",
+    authForgotPassword: "Aizmirsāt paroli?", authResetEmailSent: "Ja konts ar šo e-pastu eksistē, paroles atjaunošanas saite ir nosūtīta.", authResetPrompt: "Ievadiet jauno paroli (vismaz 8 rakstzīmes):", authResetSuccess: "Parole ir atjaunināta. Tagad varat pieteikties.",
     authRegisterButton: "Izveidot kontu",
     authOffline: "Turpināt bez konta",
     authCheckEmail: "Reģistrācija veiksmīga. Apstipriniet kontu savā e-pastā.",
@@ -962,7 +965,10 @@ function setAuthMode(mode) {
     login ? "authLoginButton" : "authRegisterButton"
   );
 
-  $("offlineMode").textContent = translate("authOffline");
+  
+  $("forgotPasswordButton").hidden = authMode !== "login";
+  $("forgotPasswordButton").textContent = translate("authForgotPassword");
+$("offlineMode").textContent = translate("authOffline");
 
   $("logoutButton").textContent = translate("logout");
 
@@ -992,6 +998,26 @@ function initializeAuthUI() {
     setAuthMode("register");
   });
 
+
+  
+  $("forgotPasswordButton").addEventListener("click", async () => {
+    if (!supabaseClient) return setAuthMessage(translate("authConfigError"), "error");
+    const email = $("authEmail").value.trim();
+    if (!email) {
+      $("authEmail").focus();
+      return setAuthMessage(currentLanguage === "ru" ? "Сначала введи свой Email." : currentLanguage === "lv" ? "Vispirms ievadiet e-pasta adresi." : "Enter your email address first.", "error");
+    }
+    const button = $("forgotPasswordButton");
+    button.disabled = true;
+    try {
+      const redirectTo = window.location.origin === "null" ? undefined : window.location.origin + window.location.pathname;
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : {});
+      if (error) throw error;
+      setAuthMessage(translate("authResetEmailSent"), "success");
+    } catch (error) {
+      setAuthMessage(error.message || "Could not send reset email.", "error");
+    } finally { button.disabled = false; }
+  });
 
   $("authForm").addEventListener("submit", async event => {
 
@@ -1232,6 +1258,21 @@ async function startAuthentication() {
     authInitialized = true;
 
     supabaseClient.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" && session?.user) {
+        setTimeout(async () => {
+          const newPassword = window.prompt(translate("authResetPrompt"));
+          if (!newPassword) return;
+          if (newPassword.length < 8) return setAuthMessage(translate("authWeakPassword"), "error");
+          const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+          if (error) return setAuthMessage(error.message, "error");
+          await supabaseClient.auth.signOut();
+          showAuthScreen();
+          setAuthMode("login");
+          setAuthMessage(translate("authResetSuccess"), "success");
+        }, 0);
+        return;
+      }
+
 
       setTimeout(() => {
 
