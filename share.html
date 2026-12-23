@@ -29,32 +29,45 @@
     <div class="brand"><span class="brand-mark">Q</span> QuoteKit</div>
     <div id="content" class="sheet"><p class="muted">Loading quotation…</p></div>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    const root=document.getElementById("content");
-    const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-    const money=(value,currency)=>new Intl.NumberFormat(undefined,{style:"currency",currency:currency||"EUR",maximumFractionDigits:2}).format(Number(value)||0);
-    try{
-      const params=new URLSearchParams(location.hash.slice(1));
-      const encoded=params.get("data");
-      if(!encoded) throw new Error("This quotation link is incomplete.");
-      const quote=JSON.parse(decodeURIComponent(escape(atob(encoded))));
-      if(!quote||typeof quote!=="object"||!Array.isArray(quote.items)) throw new Error("This quotation link is invalid.");
-      const company=quote.company&&typeof quote.company==="object"?quote.company:{};
-      const currency=quote.currency||"EUR";
-      const items=quote.items.map(item=>`<tr><td>${esc(item.description||"—")}</td><td>${esc(item.quantity??0)}</td><td>${money(item.price,currency)}</td><td>${money((Number(item.quantity)||0)*(Number(item.price)||0),currency)}</td></tr>`).join("");
-      const customer=[quote.customerName,quote.customerEmail,quote.customerPhone].filter(Boolean).map(esc).join("<br>");
-      const companyInfo=[company.email,company.phone,company.address,company.registrationNumber?("Reg. "+company.registrationNumber):"",company.vatNumber?("VAT "+company.vatNumber):""].filter(Boolean).map(esc).join("<br>");
-      const accent=/^#[0-9a-f]{6}$/i.test(company.color||"")?company.color:"#7667f5";
-      root.style.setProperty("--accent",accent);
-      root.innerHTML=`
-        <div class="head"><div><h1>${esc(company.name||"Quotation")}</h1><div class="muted">${companyInfo||" "}</div></div><div class="number"><h1>PRICE QUOTE</h1><div class="muted">${esc(quote.quoteNumber||"")}<br>${esc(quote.quoteDate||"")}<br>${quote.validUntil?"Valid until "+esc(quote.validUntil):""}</div></div></div>
-        <div class="meta"><section><b>Prepared for</b>${customer||esc(quote.customerName||"Customer")}</section><section><b>Quotation details</b>Currency: ${esc(currency)}<br>Status: ${esc(quote.status||"draft")}</section></div>
-        <table><thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead><tbody>${items||"<tr><td colspan='4'>No items</td></tr>"}</tbody></table>
-        <div class="total"><span class="label">Total amount</span><strong>${money(quote.total??quote.totals?.total,currency)}</strong></div>
-        ${quote.paymentTerms?`<div class="extra"><b>Payment terms</b><br>${esc(quote.paymentTerms)}</div>`:""}
-        ${quote.quoteNotes?`<div class="extra"><b>Additional notes</b><br>${esc(quote.quoteNotes)}</div>`:""}
-        <div class="footer">Shared securely by link · QuoteKit</div>`;
-    }catch(error){root.className="error";root.textContent=error.message||"Unable to display this quotation.";}
+    const SUPABASE_URL = "https://ghjolzjjakznicwofocj.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_AxRF11lspp8fSS-f-pClxQ_8OvAChYg";
+    const root = document.getElementById("content");
+    const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    const money = (value,currency) => new Intl.NumberFormat(undefined,{style:"currency",currency:currency||"EUR",maximumFractionDigits:2}).format(Number(value)||0);
+    async function loadSharedQuote() {
+      try {
+        const token = new URLSearchParams(location.search).get("token");
+        if (!token) throw new Error("This quotation link is incomplete or invalid.");
+        if (!window.supabase?.createClient) throw new Error("Could not connect. Please try again.");
+        const client = window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+        const {data,error} = await client.functions.invoke("quotekit-share",{body:{action:"get",token}});
+        if (error) throw error;
+        if (!data?.quote) throw new Error(data?.error || "This quotation link is unavailable or has expired.");
+        const quote=data.quote;
+        if (!Array.isArray(quote.items)) throw new Error("This quotation is invalid.");
+        const company=quote.company&&typeof quote.company==="object"?quote.company:{};
+        const currency=quote.currency||"EUR";
+        const items=quote.items.map(item=>`<tr><td>${esc(item.description||"—")}</td><td>${esc(item.quantity??0)}</td><td>${money(item.price,currency)}</td><td>${money((Number(item.quantity)||0)*(Number(item.price)||0),currency)}</td></tr>`).join("");
+        const customer=[quote.customerName,quote.customerEmail,quote.customerPhone].filter(Boolean).map(esc).join("<br>");
+        const companyInfo=[company.email,company.phone,company.address,company.registrationNumber?("Reg. "+company.registrationNumber):"",company.vatNumber?("VAT "+company.vatNumber):""].filter(Boolean).map(esc).join("<br>");
+        const accent=/^#[0-9a-f]{6}$/i.test(company.color||"")?company.color:"#7667f5";
+        root.style.setProperty("--accent",accent);
+        root.innerHTML=`
+          <div class="head"><div><h1>${esc(company.name||"Quotation")}</h1><div class="muted">${companyInfo||" "}</div></div><div class="number"><h1>PRICE QUOTE</h1><div class="muted">${esc(quote.quoteNumber||"")}<br>${esc(quote.quoteDate||"")}<br>${quote.validUntil?"Valid until "+esc(quote.validUntil):""}</div></div></div>
+          <div class="meta"><section><b>Prepared for</b>${customer||esc(quote.customerName||"Customer")}</section><section><b>Quotation details</b>Currency: ${esc(currency)}<br>Status: ${esc(quote.status||"draft")}</section></div>
+          <table><thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead><tbody>${items||"<tr><td colspan='4'>No items</td></tr>"}</tbody></table>
+          <div class="total"><span class="label">Total amount</span><strong>${money(quote.total??quote.totals?.total,currency)}</strong></div>
+          ${quote.paymentTerms?`<div class="extra"><b>Payment terms</b><br>${esc(quote.paymentTerms)}</div>`:""}
+          ${quote.quoteNotes?`<div class="extra"><b>Additional notes</b><br>${esc(quote.quoteNotes)}</div>`:""}
+          <div class="footer">Secure quotation link · Expires ${esc(new Date(data.expiresAt).toLocaleDateString())} · QuoteKit</div>`;
+      } catch(error) {
+        root.className="error";
+        root.textContent=error.message||"Unable to display this quotation.";
+      }
+    }
+    loadSharedQuote();
   </script>
 </body>
 </html>
