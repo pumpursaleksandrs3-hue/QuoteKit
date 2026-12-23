@@ -153,6 +153,8 @@ const translations = {
     backupConfirm: "Import and merge this backup?",
     backupError: "Invalid or unsupported backup file.",
     storageError: "Could not save data. Browser storage may be full.",
+    draftSaved: "Draft saved automatically",
+    confirmNewDraft: "Start a new quote? Your current unsaved draft will be replaced.",
     importBackupError: "Could not import the backup.",
 
     authLoginTitle: "Welcome back",
@@ -312,6 +314,8 @@ const translations = {
     backupConfirm: "Импортировать и объединить эту резервную копию?",
     backupError: "Неверный или неподдерживаемый файл резервной копии.",
     storageError: "Не удалось сохранить данные. Возможно, нет места в браузере.",
+    draftSaved: "Черновик сохранён автоматически",
+    confirmNewDraft: "Создать новое предложение? Текущий несохранённый черновик будет заменён.",
     importBackupError: "Не удалось импортировать резервную копию.",
 
     authLoginTitle: "С возвращением",
@@ -471,6 +475,8 @@ const translations = {
     backupConfirm: "Importēt un apvienot šo rezerves kopiju?",
     backupError: "Nederīgs vai neatbalstīts rezerves kopijas fails.",
     storageError: "Neizdevās saglabāt datus. Pārlūkprogrammā var nebūt vietas.",
+    draftSaved: "Melnraksts saglabāts automātiski",
+    confirmNewDraft: "Izveidot jaunu piedāvājumu? Pašreizējais nesaglabātais melnraksts tiks aizstāts.",
     importBackupError: "Neizdevās importēt rezerves kopiju.",
 
     authLoginTitle: "Laipni lūdzam atpakaļ",
@@ -1741,6 +1747,125 @@ async function syncCloudData(user) {
 
 
 // ==================================================
+// 9.5. AUTOMATIC DRAFT SAVE / RESTORE
+// ==================================================
+
+let draftSaveTimer = null;
+const DRAFT_STORAGE_PREFIX = "quotekit_draft_v1_";
+
+function getDraftStorageKey() {
+  return DRAFT_STORAGE_PREFIX + (currentUser?.id || "guest");
+}
+
+function hasDraftContent(quote, quoteEditingId = null) {
+  if (!quote) return false;
+  return Boolean(
+    quote.customerName?.trim() ||
+    quote.customerEmail?.trim() ||
+    quote.customerPhone?.trim() ||
+    quote.quoteNotes?.trim() ||
+    quoteEditingId ||
+    (quote.items || []).some(item => item.description?.trim() || Number(item.price) > 0)
+  );
+}
+
+function setDraftStatus(message = "") {
+  const status = $("draftStatus");
+  if (status) status.textContent = message;
+}
+
+function saveDraft() {
+  clearTimeout(draftSaveTimer);
+  draftSaveTimer = null;
+  try {
+    const quote = collectQuote();
+    if (!hasDraftContent(quote, editingQuoteId)) {
+      localStorage.removeItem(getDraftStorageKey());
+      setDraftStatus("");
+      return;
+    }
+    localStorage.setItem(getDraftStorageKey(), JSON.stringify({
+      version: 1,
+      savedAt: new Date().toISOString(),
+      editingQuoteId,
+      quote
+    }));
+    setDraftStatus(translate("draftSaved"));
+  } catch (error) {
+    console.warn("QuoteKit draft could not be saved:", error);
+  }
+}
+
+function scheduleDraftSave() {
+  clearTimeout(draftSaveTimer);
+  draftSaveTimer = setTimeout(saveDraft, 400);
+}
+
+function clearDraft() {
+  clearTimeout(draftSaveTimer);
+  draftSaveTimer = null;
+  try { localStorage.removeItem(getDraftStorageKey()); }
+  catch (error) { console.warn("QuoteKit draft could not be cleared:", error); }
+  setDraftStatus("");
+}
+
+function restoreDraft() {
+  let draft;
+  try {
+    const raw = localStorage.getItem(getDraftStorageKey());
+    if (!raw) return false;
+    draft = JSON.parse(raw);
+  } catch (error) {
+    console.warn("QuoteKit draft is invalid:", error);
+    clearDraft();
+    return false;
+  }
+
+  const quote = draft?.quote;
+  if (draft?.version !== 1 || !hasDraftContent(quote, draft.editingQuoteId)) {
+    clearDraft();
+    return false;
+  }
+
+  $("customerName").value = quote.customerName || "";
+  $("customerEmail").value = quote.customerEmail || "";
+  $("customerPhone").value = quote.customerPhone || "";
+  $("quoteNumber").value = quote.quoteNumber || getNextQuoteNumber();
+  $("quoteDate").value = quote.quoteDate || localDate();
+  $("validUntil").value = quote.validUntil || "";
+  $("currency").value = quote.currency || "EUR";
+  $("paymentTerms").value = quote.paymentTerms || "";
+  $("quoteNotes").value = quote.quoteNotes || "";
+  $("discountRate").value = quote.discountRate ?? 0;
+  $("discountType").value = quote.discountType || "percent";
+  $("vatRate").value = quote.vatRate ?? 21;
+  $("quoteTemplate").value = safeTemplate(quote.template);
+  $("quoteStatus").value = safeStatus(quote.status);
+
+  currentLanguage = translations[quote.language] ? quote.language : currentLanguage;
+  $("languageSelect").value = currentLanguage;
+  activeCompanyProfile = quote.company && typeof quote.company === "object"
+    ? { ...companyProfile, ...quote.company }
+    : { ...companyProfile };
+
+  items = (Array.isArray(quote.items) ? quote.items : []).map(item => ({
+    id: uniqueId(),
+    description: item.description || "",
+    quantity: Math.max(0, Number(item.quantity) || 0),
+    price: Math.max(0, Number(item.price) || 0)
+  }));
+
+  editingQuoteId = draft.editingQuoteId || null;
+  updateTranslations();
+  updateItems();
+  updatePreview();
+  updateSaveButton();
+  showSection("create");
+  setDraftStatus(translate("draftSaved"));
+  return true;
+}
+
+// ==================================================
 // 10. APP INITIALIZATION
 // ==================================================
 
@@ -1759,6 +1884,8 @@ function initializeApp() {
   renderLogoPreview();
 
   startNewQuote();
+
+  restoreDraft();
 
   updateTranslations();
 
@@ -1779,7 +1906,16 @@ function attachAppEventListeners() {
 
   $("addItem").addEventListener("click", addItem);
 
-  $("newQuote").addEventListener("click", startNewQuote);
+  $("newQuote").addEventListener("click", () => {
+    saveDraft();
+    const existingDraft = (() => {
+      try { return JSON.parse(localStorage.getItem(getDraftStorageKey()) || "null"); }
+      catch { return null; }
+    })();
+    if (existingDraft && !confirm(translate("confirmNewDraft"))) return;
+    clearDraft();
+    startNewQuote();
+  });
 
   $("saveQuote").addEventListener("click", saveQuote);
 
@@ -1858,9 +1994,15 @@ function attachAppEventListeners() {
 
   watchedFields.forEach(id => {
 
-    $(id).addEventListener("input", updatePreview);
+    $(id).addEventListener("input", () => {
+      updatePreview();
+      scheduleDraftSave();
+    });
 
-    $(id).addEventListener("change", updatePreview);
+    $(id).addEventListener("change", () => {
+      updatePreview();
+      scheduleDraftSave();
+    });
 
   });
 
@@ -1874,6 +2016,11 @@ function attachAppEventListeners() {
   $("companyColor").addEventListener("input", updatePreview);
 
   $("quoteSearch").addEventListener("input", updateSavedQuotes);
+
+  window.addEventListener("beforeunload", saveDraft);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveDraft();
+  });
 
 }
 
@@ -2118,6 +2265,8 @@ function addItem(data = {}) {
 
   updatePreview();
 
+  scheduleDraftSave();
+
 }
 
 
@@ -2128,6 +2277,8 @@ function removeItem(id) {
   updateItems();
 
   updatePreview();
+
+  scheduleDraftSave();
 
 }
 
@@ -2238,6 +2389,7 @@ function updateItems() {
 
 
       updatePreview();
+      scheduleDraftSave();
 
     });
 
@@ -2719,6 +2871,8 @@ async function saveQuote() {
 
   editingQuoteId = quote.id;
 
+  clearDraft();
+
   updateSaveButton();
 
   updateSavedQuotes();
@@ -2860,6 +3014,8 @@ function loadQuote(id) {
 
   showSection("create");
 
+  clearDraft();
+
 }
 
 
@@ -2890,6 +3046,8 @@ function duplicateQuote(id) {
   updateSaveButton();
 
   updatePreview();
+
+  scheduleDraftSave();
 
   showSection("create");
 
