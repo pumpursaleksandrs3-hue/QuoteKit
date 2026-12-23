@@ -1,6 +1,6 @@
 
 // ==================================================
-// QUOTEKIT v0.11.0
+// QUOTEKIT v0.12.0
 // COMPLETE CLOUD APPLICATION
 // ==================================================
 
@@ -3379,6 +3379,22 @@ function updateSavedQuotes() {
             ${translate("load")}
           </button>
 
+          <button
+            type="button"
+            class="secondary-button"
+            data-copy-share="${escapeHTML(quote.id)}"
+          >
+            Copy link
+          </button>
+
+          <button
+            type="button"
+            class="secondary-button"
+            data-email-share="${escapeHTML(quote.id)}"
+          >
+            Email
+          </button>
+
 
           <button
             type="button"
@@ -3415,6 +3431,48 @@ function updateSavedQuotes() {
   });
 
 
+  container.querySelectorAll("[data-copy-share]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const quote = savedQuotes.find(item => item.id === button.dataset.copyShare);
+      if (!quote) return;
+      try {
+        const link = createPublicQuoteLink(quote);
+        await navigator.clipboard.writeText(link);
+        const original = button.textContent;
+        button.textContent = "Copied!";
+        setTimeout(() => { button.textContent = original; }, 1800);
+      } catch (error) {
+        console.error("Quote link copy failed:", error);
+        alert("Could not copy the link. Please check browser clipboard permissions.");
+      }
+    });
+  });
+
+  container.querySelectorAll("[data-email-share]").forEach(button => {
+    button.addEventListener("click", () => {
+      const quote = savedQuotes.find(item => item.id === button.dataset.emailShare);
+      if (!quote) return;
+      if (!quote.customerEmail) {
+        alert("Add the customer's email address to this quote first.");
+        return;
+      }
+      const link = createPublicQuoteLink(quote);
+      const subject = `Quote ${quote.quoteNumber || ""} from ${companyProfile.name || "QuoteKit"}`.trim();
+      const body = [
+        `Hello ${quote.customerName || ""},`,
+        "",
+        "Please find your quotation at the link below:",
+        link,
+        "",
+        `Total: ${formatMoney(getQuoteTotal(quote), quote.currency || "EUR")}`,
+        "",
+        "Kind regards,",
+        companyProfile.name || ""
+      ].join("\\n");
+      window.location.href = `mailto:${encodeURIComponent(quote.customerEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    });
+  });
+
   container.querySelectorAll("[data-duplicate]").forEach(button => {
 
     button.addEventListener("click", () => {
@@ -3446,6 +3504,23 @@ function updateSavedQuotes() {
 
   });
 
+}
+
+
+// ==================================================
+// 24. PUBLIC QUOTE SHARING — v0.12.0
+// The quote is encoded into the URL. Anyone with the link can view it.
+// Do not include confidential information in a shared quotation.
+// ==================================================
+
+function createPublicQuoteLink(quote) {
+  const publicQuote = JSON.parse(JSON.stringify(quote));
+  if (publicQuote.company && typeof publicQuote.company === "object") {
+    delete publicQuote.company.logo;
+  }
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(publicQuote))));
+  const basePath = window.location.href.split("#")[0].replace(/index\\.html?(?:\\?.*)?$/i, "");
+  return `${basePath}share.html#data=${encodeURIComponent(encoded)}`;
 }
 
 
