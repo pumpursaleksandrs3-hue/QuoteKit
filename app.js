@@ -1,6 +1,6 @@
 
 // ==================================================
-// QUOTEKIT v0.8.2
+// QUOTEKIT v0.8.3
 // COMPLETE CLOUD APPLICATION
 // ==================================================
 
@@ -2266,12 +2266,6 @@ function calculateTotals() {
     return sum +
       (Number(item.quantity) || 0) *
       (Number(item.price) || 0);
-    monthlyActivity: "Aktivitāte pa mēnešiem",
-    monthlyActivityDescription: "Pēdējo 6 mēnešu izveidotie un pieņemtie piedāvājumi",
-    lastSixMonths: "Pēdējie 6 mēneši",
-    allQuotes: "Visi piedāvājumi",
-    acceptedQuotes: "Pieņemtie",
-    analyticsLoading: "Šajā periodā piedāvājumu nav.",
 
   }, 0);
 
