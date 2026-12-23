@@ -1,6 +1,6 @@
 
 /* ==================================================
-   QUOTEKIT v0.12.0 — CLOUD DESIGN
+   QUOTEKIT v0.13.0 — CLOUD DESIGN
 ================================================== */
 
 :root {
@@ -1817,7 +1817,7 @@ input[type="file"] {
 
 
 /* ==================================================
-   QUOTE SHARING ACTIONS — v0.12.0
+   QUOTE SHARING ACTIONS — v0.13.0
 ================================================== */
 .saved-actions [data-copy-share],
 .saved-actions [data-email-share] {
