@@ -3519,7 +3519,7 @@ function createPublicQuoteLink(quote) {
     delete publicQuote.company.logo;
   }
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(publicQuote))));
-  const basePath = window.location.href.split("#")[0].replace(/index\\.html?(?:\\?.*)?$/i, "");
+  const basePath = window.location.href.split("#")[0].replace(/index\.html?(?:\?.*)?$/i, "");
   return `${basePath}share.html#data=${encodeURIComponent(encoded)}`;
 }
 
