@@ -1,6 +1,6 @@
 
 // ==================================================
-// QUOTEKIT v0.12.0
+// QUOTEKIT v0.13.0
 // COMPLETE CLOUD APPLICATION
 // ==================================================
 
@@ -3541,7 +3541,7 @@ function updateSavedQuotes() {
 
 
 // ==================================================
-// 24. PUBLIC QUOTE SHARING — v0.12.0
+// 24. PUBLIC QUOTE SHARING — v0.13.0
 // The quote is encoded into the URL. Anyone with the link can view it.
 // Do not include confidential information in a shared quotation.
 // ==================================================
