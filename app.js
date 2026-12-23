@@ -1,6 +1,6 @@
 
 // ==================================================
-// QUOTEKIT v0.7
+// QUOTEKIT v0.8.1
 // COMPLETE CLOUD APPLICATION
 // ==================================================
 
@@ -1001,22 +1001,79 @@ function initializeAuthUI() {
 
   
   $("forgotPasswordButton").addEventListener("click", async () => {
-    if (!supabaseClient) return setAuthMessage(translate("authConfigError"), "error");
+    if (!supabaseClient) {
+      setAuthMessage(translate("authConfigError"), "error");
+      return;
+    }
     const email = $("authEmail").value.trim();
     if (!email) {
       $("authEmail").focus();
-      return setAuthMessage(currentLanguage === "ru" ? "Сначала введи свой Email." : currentLanguage === "lv" ? "Vispirms ievadiet e-pasta adresi." : "Enter your email address first.", "error");
+      setAuthMessage(currentLanguage === "ru" ? "Сначала введи адрес электронной почты." : currentLanguage === "lv" ? "Vispirms ievadi e-pasta adresi." : "Enter your email address first.", "error");
+      return;
     }
     const button = $("forgotPasswordButton");
     button.disabled = true;
+    button.textContent = currentLanguage === "ru" ? "Отправка..." : currentLanguage === "lv" ? "Sūta..." : "Sending...";
     try {
-      const redirectTo = window.location.origin === "null" ? undefined : window.location.origin + window.location.pathname;
-      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : {});
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) throw error;
       setAuthMessage(translate("authResetEmailSent"), "success");
     } catch (error) {
-      setAuthMessage(error.message || "Could not send reset email.", "error");
-    } finally { button.disabled = false; }
+      console.error("Password reset email failed:", error);
+      setAuthMessage(error?.message || "Could not send reset email.", "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = translate("authForgotPassword");
+    }
+  });
+
+  $("recoveryCancel").addEventListener("click", () => {
+    $("passwordRecoveryForm").hidden = true;
+    $("authForm").hidden = false;
+    $("authTabLogin").parentElement.hidden = false;
+    $("authDivider").hidden = false;
+    $("offlineMode").hidden = false;
+    $("authFooter").hidden = false;
+    $("authTitle").textContent = translate("authLoginTitle");
+    $("authSubtitle").textContent = translate("authLoginSubtitle");
+    setAuthMode("login");
+  });
+
+  $("passwordRecoveryForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!supabaseClient) return setAuthMessage(translate("authConfigError"), "error");
+    const password = $("recoveryPassword").value;
+    const confirmation = $("recoveryPasswordConfirm").value;
+    if (password.length < 8) return setAuthMessage(translate("authWeakPassword"), "error");
+    if (password !== confirmation) {
+      setAuthMessage(currentLanguage === "ru" ? "Пароли не совпадают." : currentLanguage === "lv" ? "Paroles nesakrīt." : "Passwords do not match.", "error");
+      return;
+    }
+    const button = $("recoverySubmit");
+    button.disabled = true;
+    try {
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      if (error) throw error;
+      await supabaseClient.auth.signOut();
+      $("passwordRecoveryForm").hidden = true;
+      $("authForm").hidden = false;
+      $("authTabLogin").parentElement.hidden = false;
+      $("authDivider").hidden = false;
+      $("offlineMode").hidden = false;
+      $("authFooter").hidden = false;
+      $("recoveryPassword").value = "";
+      $("recoveryPasswordConfirm").value = "";
+      $("authTitle").textContent = translate("authLoginTitle");
+      $("authSubtitle").textContent = translate("authLoginSubtitle");
+      setAuthMode("login");
+      setAuthMessage(translate("authResetSuccess"), "success");
+    } catch (error) {
+      console.error("Password update failed:", error);
+      setAuthMessage(error?.message || "Could not update password.", "error");
+    } finally {
+      button.disabled = false;
+    }
   });
 
   $("authForm").addEventListener("submit", async event => {
@@ -1259,16 +1316,18 @@ async function startAuthentication() {
 
     supabaseClient.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY" && session?.user) {
-        setTimeout(async () => {
-          const newPassword = window.prompt(translate("authResetPrompt"));
-          if (!newPassword) return;
-          if (newPassword.length < 8) return setAuthMessage(translate("authWeakPassword"), "error");
-          const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
-          if (error) return setAuthMessage(error.message, "error");
-          await supabaseClient.auth.signOut();
+        setTimeout(() => {
           showAuthScreen();
-          setAuthMode("login");
-          setAuthMessage(translate("authResetSuccess"), "success");
+          $("authTitle").textContent = currentLanguage === "ru" ? "Новый пароль" : currentLanguage === "lv" ? "Jauna parole" : "Choose a new password";
+          $("authSubtitle").textContent = currentLanguage === "ru" ? "Создай новый пароль для своего аккаунта." : currentLanguage === "lv" ? "Izveido jaunu paroli savam kontam." : "Create a new password for your account.";
+          $("authForm").hidden = true;
+          $("authTabLogin").parentElement.hidden = true;
+          $("authDivider").hidden = true;
+          $("offlineMode").hidden = true;
+          $("authFooter").hidden = true;
+          $("passwordRecoveryForm").hidden = false;
+          $("recoveryPassword").focus();
+          setAuthMessage("");
         }, 0);
         return;
       }
@@ -1707,7 +1766,7 @@ function initializeApp() {
 
   updateStatistics();
 
-  console.log("QuoteKit v0.7 application initialized.");
+  console.log("QuoteKit v0.8.1 application initialized.");
 
 }
 
@@ -3835,6 +3894,14 @@ function checkRequiredElements() {
     "authEmailLabel",
     "authPasswordLabel",
     "authSubmit",
+    "forgotPasswordButton",
+    "passwordRecoveryForm",
+    "recoveryPassword",
+    "recoveryPasswordConfirm",
+    "recoverySubmit",
+    "recoveryCancel",
+    "authDivider",
+    "authFooter",
     "authMessage",
     "authTitle",
     "authSubtitle",
