@@ -3588,6 +3588,7 @@ async function createOrGetPublicQuoteLink(quote) {
   quote.shareToken = data.token;
   saveQuotesToStorage();
   await syncQuoteToCloud(quote);
+  updateSavedQuotes();
   const base = window.location.href.split("#")[0].replace(/index\.html?(?:\?.*)?$/i, "");
   return base + "share.html?token=" + encodeURIComponent(data.token);
 }
