@@ -3585,13 +3585,23 @@ async function createOrGetPublicQuoteLink(quote) {
   });
   if (error) {
     let serverMessage = "";
+    const context = error.context;
     try {
-      const response = error.context;
-      if (response && typeof response.clone === "function") {
-        const payload = await response.clone().json();
-        serverMessage = [payload?.error, payload?.details].filter(Boolean).join(" — ");
+      if (context && typeof context.clone === "function") {
+        const payload = await context.clone().json();
+        serverMessage = [payload?.error, payload?.details, payload?.hint].filter(Boolean).join(" — ");
+      } else if (context && typeof context === "object") {
+        serverMessage = [context.message, context.details, context.hint].filter(Boolean).join(" — ");
+      } else if (typeof context === "string") {
+        serverMessage = context;
       }
-    } catch (_) {}
+    } catch (_) {
+      try {
+        if (context && typeof context.clone === "function") {
+          serverMessage = await context.clone().text();
+        }
+      } catch (_) {}
+    }
     throw new Error(serverMessage || error.message || "Could not create a share link.");
   }
   if (!data?.token) throw new Error(data?.details ? String(data.error || "Share creation failed.") + " — " + data.details : data?.error || "Could not create a share link.");
