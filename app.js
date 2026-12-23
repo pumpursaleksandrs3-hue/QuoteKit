@@ -3583,8 +3583,18 @@ async function createOrGetPublicQuoteLink(quote) {
   const { data, error } = await supabaseClient.functions.invoke("quotekit-share", {
     body: { action: "create", quoteId: String(quote.id), quote: getPublicQuotePayload(quote) }
   });
-  if (error) throw error;
-  if (!data?.token) throw new Error(data?.error || "Could not create a share link.");
+  if (error) {
+    let serverMessage = "";
+    try {
+      const response = error.context;
+      if (response && typeof response.clone === "function") {
+        const payload = await response.clone().json();
+        serverMessage = [payload?.error, payload?.details].filter(Boolean).join(" — ");
+      }
+    } catch (_) {}
+    throw new Error(serverMessage || error.message || "Could not create a share link.");
+  }
+  if (!data?.token) throw new Error(data?.details ? String(data.error || "Share creation failed.") + " — " + data.details : data?.error || "Could not create a share link.");
   quote.shareToken = data.token;
   saveQuotesToStorage();
   await syncQuoteToCloud(quote);
