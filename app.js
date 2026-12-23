@@ -1,6 +1,6 @@
 
 // ==================================================
-// QUOTEKIT v0.6
+// QUOTEKIT v0.7
 // COMPLETE CLOUD APPLICATION
 // ==================================================
 
@@ -1707,7 +1707,7 @@ function initializeApp() {
 
   updateStatistics();
 
-  console.log("QuoteKit v0.6 application initialized.");
+  console.log("QuoteKit v0.7 application initialized.");
 
 }
 
@@ -3593,7 +3593,7 @@ function exportBackup() {
 
     app: "QuoteKit",
 
-    version: "0.6",
+    version: "0.7",
 
     exportedAt: new Date().toISOString(),
 
