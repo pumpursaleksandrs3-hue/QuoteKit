@@ -22,13 +22,15 @@ const admin = createClient(supabaseUrl, serviceKey, {
 
 async function authenticatedUser(req: Request) {
   const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return null;
+  if (!authHeader) return { user: null, error: "Authorization header is missing." };
   const client = createClient(supabaseUrl, anonKey, {
     global: { headers: { Authorization: authHeader } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await client.auth.getUser();
-  return error ? null : data.user;
+  return error
+    ? { user: null, error: error.message }
+    : { user: data.user, error: null };
 }
 
 function cleanQuote(input: Record<string, unknown>) {
@@ -89,8 +91,12 @@ Deno.serve(async (req) => {
       return json({ quote: data.quote_data, expiresAt: data.expires_at });
     }
 
-    const user = await authenticatedUser(req);
-    if (!user) return json({ error: "Please sign in again." }, 401);
+    const auth = await authenticatedUser(req);
+    const user = auth.user;
+    if (!user) return json({
+      error: "QuoteKit could not verify your login session.",
+      details: auth.error || "No authenticated user was returned. Sign out and sign in again."
+    }, 401);
 
     if (action === "create") {
       const quoteId = String(body.quoteId || "");
