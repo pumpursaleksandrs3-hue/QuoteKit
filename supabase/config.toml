@@ -1,0 +1,4 @@
+[functions.quotekit-share]
+# Public share retrieval is intentionally unauthenticated. The function itself
+# validates Supabase user sessions for create, send, and revoke actions.
+verify_jwt = false
