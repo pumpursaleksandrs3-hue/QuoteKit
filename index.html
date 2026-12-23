@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101114">
   <meta name="description" content="QuoteKit - Professional cloud quotation management.">
-  <title>QuoteKit v0.7</title>
-  <link rel="stylesheet" href="style.css">
+  <title>QuoteKit v0.8.1</title>
+  <link rel="stylesheet" href="style.css?v=0.8.1">
 </head>
 
 <body>
@@ -22,7 +22,7 @@
         <span>QuoteKit</span>
       </div>
 
-      <p class="auth-version">CLOUD EDITION · v0.7</p>
+      <p class="auth-version">CLOUD EDITION · v0.8.1</p>
 
       <h1 id="authTitle">Welcome back</h1>
 
@@ -75,9 +75,24 @@
 
       </form>
 
+      <form id="passwordRecoveryForm" class="password-recovery-form" hidden>
+        <div class="field">
+          <label for="recoveryPassword" id="recoveryPasswordLabel">New password</label>
+          <input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password" required>
+        </div>
+        <div class="field">
+          <label for="recoveryPasswordConfirm" id="recoveryPasswordConfirmLabel">Confirm new password</label>
+          <input id="recoveryPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required>
+        </div>
+        <button id="recoverySubmit" type="submit" class="primary-button full-button">Update password</button>
+        <button id="recoveryCancel" type="button" class="text-button">Back to sign in</button>
+      </form>
+
+      </form>
+
       <p id="authMessage" class="auth-message" aria-live="polite"></p>
 
-      <div class="auth-divider">
+      <div id="authDivider" class="auth-divider">
         <span>OR</span>
       </div>
 
@@ -85,7 +100,7 @@
         Continue without an account
       </button>
 
-      <p class="auth-footer">
+      <p id="authFooter" class="auth-footer">
         Your quotations belong to your account when cloud sync is enabled.
       </p>
 
@@ -128,7 +143,7 @@
       </div>
 
       <div class="sidebar-bottom">
-        <p>QUOTEKIT v0.7</p>
+        <p>QUOTEKIT v0.8.1</p>
         <span>Cloud quotation platform</span>
       </div>
 
@@ -589,7 +604,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- APP -->
-  <script src="app.js"></script>
+  <script src="app.js?v=0.8.1"></script>
 
 </body>
 </html>
