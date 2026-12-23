@@ -3514,10 +3514,39 @@ function updateSavedQuotes() {
 // ==================================================
 
 function createPublicQuoteLink(quote) {
-  const publicQuote = JSON.parse(JSON.stringify(quote));
-  if (publicQuote.company && typeof publicQuote.company === "object") {
-    delete publicQuote.company.logo;
-  }
+  const company = quote.company && typeof quote.company === "object"
+    ? quote.company
+    : {};
+  const publicQuote = {
+    quoteNumber: quote.quoteNumber || "",
+    quoteDate: quote.quoteDate || "",
+    validUntil: quote.validUntil || "",
+    currency: quote.currency || "EUR",
+    customerName: quote.customerName || "",
+    customerEmail: quote.customerEmail || "",
+    customerPhone: quote.customerPhone || "",
+    items: Array.isArray(quote.items)
+      ? quote.items.map(item => ({
+          description: String(item.description || ""),
+          quantity: Number(item.quantity) || 0,
+          price: Number(item.price) || 0
+        }))
+      : [],
+    total: getQuoteTotal(quote),
+    totals: quote.totals || null,
+    status: safeStatus(quote.status),
+    paymentTerms: quote.paymentTerms || "",
+    quoteNotes: quote.quoteNotes || "",
+    company: {
+      name: company.name || "",
+      email: company.email || "",
+      phone: company.phone || "",
+      address: company.address || "",
+      registrationNumber: company.registrationNumber || "",
+      vatNumber: company.vatNumber || "",
+      color: safeColor(company.color)
+    }
+  };
   const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(publicQuote))));
   const basePath = window.location.href.split("#")[0].replace(/index\.html?(?:\?.*)?$/i, "");
   return `${basePath}share.html#data=${encodeURIComponent(encoded)}`;
