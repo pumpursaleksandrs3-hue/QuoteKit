@@ -179,6 +179,12 @@ const translations = {
     localSaved: "Saved locally. Cloud sync failed.",
 
     invalidDiscount: "Enter a valid discount.",
+    monthlyActivity: "Monthly activity",
+    monthlyActivityDescription: "Quotes created and accepted over the last 6 months",
+    lastSixMonths: "Last 6 months",
+    allQuotes: "All quotes",
+    acceptedQuotes: "Accepted",
+    analyticsLoading: "No quote activity in this period.",
     invalidVat: "Enter a VAT rate between 0 and 100."
   },
 
@@ -331,6 +337,12 @@ const translations = {
     localSaved: "Сохранено локально. Синхронизация с облаком не удалась.",
 
     invalidDiscount: "Введите корректную скидку.",
+    monthlyActivity: "Активность по месяцам",
+    monthlyActivityDescription: "Созданные и принятые предложения за последние 6 месяцев",
+    lastSixMonths: "Последние 6 месяцев",
+    allQuotes: "Все предложения",
+    acceptedQuotes: "Принятые",
+    analyticsLoading: "За этот период предложений нет.",
     invalidVat: "Введите ставку НДС от 0 до 100."
   },
 
@@ -2154,6 +2166,12 @@ function calculateTotals() {
     return sum +
       (Number(item.quantity) || 0) *
       (Number(item.price) || 0);
+    monthlyActivity: "Aktivitāte pa mēnešiem",
+    monthlyActivityDescription: "Pēdējo 6 mēnešu izveidotie un pieņemtie piedāvājumi",
+    lastSixMonths: "Pēdējie 6 mēneši",
+    allQuotes: "Visi piedāvājumi",
+    acceptedQuotes: "Pieņemtie",
+    analyticsLoading: "Šajā periodā piedāvājumu nav.",
 
   }, 0);
 
@@ -3113,6 +3131,92 @@ function updateSavedQuotes() {
 // 24. STATISTICS
 // ==================================================
 
+function renderMonthlyAnalytics() {
+
+  const container = $("monthlyAnalytics");
+  if (!container) return;
+
+  const now = new Date();
+  const months = [];
+
+  for (let offset = 5; offset >= 0; offset -= 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    months.push({
+      year: date.getFullYear(),
+      month: date.getMonth(),
+      total: 0,
+      accepted: 0,
+      label: new Intl.DateTimeFormat(
+        currentLanguage === "lv" ? "lv-LV" :
+        currentLanguage === "ru" ? "ru-RU" : "en-US",
+        { month: "short" }
+      ).format(date)
+    });
+  }
+
+  const monthLookup = new Map(
+    months.map((month, index) => [
+      `${month.year}-${String(month.month + 1).padStart(2, "0")}`,
+      index
+    ])
+  );
+
+  savedQuotes.forEach(quote => {
+    const rawDate = quote.quoteDate || quote.createdAt || quote.created_at;
+    if (!rawDate) return;
+
+    const parsedDate = new Date(rawDate);
+    if (Number.isNaN(parsedDate.getTime())) return;
+
+    const key = `${parsedDate.getFullYear()}-${String(parsedDate.getMonth() + 1).padStart(2, "0")}`;
+    const monthIndex = monthLookup.get(key);
+    if (monthIndex === undefined) return;
+
+    months[monthIndex].total += 1;
+    if (safeStatus(quote.status) === "accepted") {
+      months[monthIndex].accepted += 1;
+    }
+  });
+
+  const maximum = Math.max(1, ...months.map(month => month.total));
+  const hasActivity = months.some(month => month.total > 0);
+
+  if (!hasActivity) {
+    container.innerHTML = `<p class="analytics-empty">${escapeHTML(translate("analyticsLoading"))}</p>`;
+    return;
+  }
+
+  container.innerHTML = months.map(month => {
+    const totalHeight = month.total
+      ? Math.max(4, (month.total / maximum) * 100)
+      : 0;
+    const acceptedHeight = month.accepted
+      ? Math.max(4, (month.accepted / maximum) * 100)
+      : 0;
+
+    return `
+      <div class="analytics-month">
+        <div class="analytics-bars">
+          <div class="analytics-bar analytics-bar-total"
+               style="height:${totalHeight}%"
+               title="${month.total} ${escapeHTML(translate("allQuotes"))}"></div>
+          <div class="analytics-bar analytics-bar-accepted"
+               style="height:${acceptedHeight}%"
+               title="${month.accepted} ${escapeHTML(translate("acceptedQuotes"))}"></div>
+        </div>
+        <span class="analytics-month-label">${escapeHTML(month.label)}</span>
+        <span class="analytics-month-counts">
+          <strong>${month.total}</strong>
+          <span>/</span>
+          <span>${month.accepted}</span>
+        </span>
+      </div>
+    `;
+  }).join("");
+
+}
+
+
 function updateStatistics() {
 
   const statusCounts = {
@@ -3150,6 +3254,8 @@ function updateStatistics() {
       ).join(" · ");
 
   $("statsValue").textContent = valueText;
+
+  renderMonthlyAnalytics();
 
   // Keep the visual breakdown in sync with the same saved quote data.
   ["draft", "sent", "accepted", "rejected"].forEach(status => {
