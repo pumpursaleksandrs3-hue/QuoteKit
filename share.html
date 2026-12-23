@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <title>Shared quotation · QuoteKit</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;padding:36px 16px;background:#101114;color:#f5f5f7;font:14px Inter,Arial,sans-serif}
+    .wrap{max-width:850px;margin:0 auto}.brand{display:flex;align-items:center;gap:10px;margin-bottom:24px;font-weight:800;font-size:18px}
+    .brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#7667f5;color:#fff}
+    .sheet{background:#fff;color:#252633;border-radius:14px;padding:clamp(22px,5vw,48px);box-shadow:0 20px 70px #0005}
+    .head{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-bottom:3px solid var(--accent,#7667f5);padding-bottom:22px}
+    h1{font-size:25px;margin:0 0 8px}.muted{color:#777d8c;line-height:1.55}.number{text-align:right}
+    .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:24px 0}
+    .meta section{background:#f7f8fb;border:1px solid #eceef3;border-radius:9px;padding:14px}
+    .meta b,.label{display:block;color:#777d8c;font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:7px}
+    table{width:100%;border-collapse:collapse;margin:22px 0}th{background:#f1f2f6;text-align:left;color:#505565;font-size:10px;text-transform:uppercase}
+    th,td{padding:12px 10px;border-bottom:1px solid #eceef3}td:last-child,th:last-child{text-align:right}
+    .total{margin-left:auto;max-width:320px;padding:16px;background:#f7f8fb;border-radius:10px}.total strong{font-size:22px}
+    .extra{margin-top:22px;padding:14px;border-left:3px solid var(--accent,#7667f5);background:#f7f8fb;white-space:pre-wrap;line-height:1.6}
+    .footer{text-align:center;color:#8f93a0;font-size:11px;margin-top:26px}
+    .error{background:#1b1d23;border:1px solid #393b46;border-radius:12px;padding:24px;color:#f5f5f7}
+    @media(max-width:520px){body{padding:20px 10px}.number{text-align:left}th,td{padding:9px 5px;font-size:11px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand"><span class="brand-mark">Q</span> QuoteKit</div>
+    <div id="content" class="sheet"><p class="muted">Loading quotation…</p></div>
+  </main>
+  <script>
+    const root=document.getElementById("content");
+    const esc=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    const money=(value,currency)=>new Intl.NumberFormat(undefined,{style:"currency",currency:currency||"EUR",maximumFractionDigits:2}).format(Number(value)||0);
+    try{
+      const params=new URLSearchParams(location.hash.slice(1));
+      const encoded=params.get("data");
+      if(!encoded) throw new Error("This quotation link is incomplete.");
+      const quote=JSON.parse(decodeURIComponent(escape(atob(encoded))));
+      if(!quote||typeof quote!=="object"||!Array.isArray(quote.items)) throw new Error("This quotation link is invalid.");
+      const company=quote.company&&typeof quote.company==="object"?quote.company:{};
+      const currency=quote.currency||"EUR";
+      const items=quote.items.map(item=>`<tr><td>${esc(item.description||"—")}</td><td>${esc(item.quantity??0)}</td><td>${money(item.price,currency)}</td><td>${money((Number(item.quantity)||0)*(Number(item.price)||0),currency)}</td></tr>`).join("");
+      const customer=[quote.customerName,quote.customerEmail,quote.customerPhone].filter(Boolean).map(esc).join("<br>");
+      const companyInfo=[company.email,company.phone,company.address,company.registrationNumber?("Reg. "+company.registrationNumber):"",company.vatNumber?("VAT "+company.vatNumber):""].filter(Boolean).map(esc).join("<br>");
+      const accent=/^#[0-9a-f]{6}$/i.test(company.color||"")?company.color:"#7667f5";
+      root.style.setProperty("--accent",accent);
+      root.innerHTML=`
+        <div class="head"><div><h1>${esc(company.name||"Quotation")}</h1><div class="muted">${companyInfo||" "}</div></div><div class="number"><h1>PRICE QUOTE</h1><div class="muted">${esc(quote.quoteNumber||"")}<br>${esc(quote.quoteDate||"")}<br>${quote.validUntil?"Valid until "+esc(quote.validUntil):""}</div></div></div>
+        <div class="meta"><section><b>Prepared for</b>${customer||esc(quote.customerName||"Customer")}</section><section><b>Quotation details</b>Currency: ${esc(currency)}<br>Status: ${esc(quote.status||"draft")}</section></div>
+        <table><thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead><tbody>${items||"<tr><td colspan='4'>No items</td></tr>"}</tbody></table>
+        <div class="total"><span class="label">Total amount</span><strong>${money(quote.total??quote.totals?.total,currency)}</strong></div>
+        ${quote.paymentTerms?`<div class="extra"><b>Payment terms</b><br>${esc(quote.paymentTerms)}</div>`:""}
+        ${quote.quoteNotes?`<div class="extra"><b>Additional notes</b><br>${esc(quote.quoteNotes)}</div>`:""}
+        <div class="footer">Shared securely by link · QuoteKit</div>`;
+    }catch(error){root.className="error";root.textContent=error.message||"Unable to display this quotation.";}
+  </script>
+</body>
+</html>
