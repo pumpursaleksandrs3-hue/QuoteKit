@@ -409,8 +409,38 @@
             <span data-i18n="statValue">Accepted value</span>
             <strong id="statsValue">€0.00</strong>
           </div>
-
+          <div class="stat-card">
+            <span data-i18n="statusSent">Sent</span>
+            <strong id="statsSent">0</strong>
+          </div>
+          <div class="stat-card">
+            <span data-i18n="statusRejected">Rejected</span>
+            <strong id="statsRejected">0</strong>
+          </div>
         </div>
+        <section class="panel status-breakdown-panel">
+          <div class="panel-heading">
+            <h2 data-i18n="quoteStatusOverview">Quote status overview</h2>
+          </div>
+          <div class="status-breakdown">
+            <div class="status-breakdown-row">
+              <div class="status-breakdown-label"><span data-i18n="statusDraft">Draft</span><strong id="statusDraftCount">0</strong></div>
+              <div class="status-track"><span id="statusDraftBar" class="status-fill status-fill-draft"></span></div>
+            </div>
+            <div class="status-breakdown-row">
+              <div class="status-breakdown-label"><span data-i18n="statusSent">Sent</span><strong id="statusSentCount">0</strong></div>
+              <div class="status-track"><span id="statusSentBar" class="status-fill status-fill-sent"></span></div>
+            </div>
+            <div class="status-breakdown-row">
+              <div class="status-breakdown-label"><span data-i18n="statusAccepted">Accepted</span><strong id="statusAcceptedCount">0</strong></div>
+              <div class="status-track"><span id="statusAcceptedBar" class="status-fill status-fill-accepted"></span></div>
+            </div>
+            <div class="status-breakdown-row">
+              <div class="status-breakdown-label"><span data-i18n="statusRejected">Rejected</span><strong id="statusRejectedCount">0</strong></div>
+              <div class="status-track"><span id="statusRejectedBar" class="status-fill status-fill-rejected"></span></div>
+            </div>
+          </div>
+        </section>
 
 
         <section class="panel saved-panel">
