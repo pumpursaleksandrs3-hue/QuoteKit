@@ -117,6 +117,7 @@ const translations = {
     statusRejected: "Rejected",
 
     statTotal: "Total quotes",
+    quoteStatusOverview: "Quote status overview",
     statAccepted: "Accepted",
     statValue: "Accepted value",
     searchPlaceholder: "Search quotes...",
@@ -268,6 +269,7 @@ const translations = {
     statusRejected: "Отклонено",
 
     statTotal: "Всего предложений",
+    quoteStatusOverview: "Статусы предложений",
     statAccepted: "Принято",
     statValue: "Сумма принятых",
     searchPlaceholder: "Поиск предложений...",
@@ -419,6 +421,7 @@ const translations = {
     statusRejected: "Noraidīts",
 
     statTotal: "Kopējais piedāvājumu skaits",
+    quoteStatusOverview: "Piedāvājumu statusi",
     statAccepted: "Pieņemti",
     statValue: "Pieņemto vērtība",
     searchPlaceholder: "Meklēt piedāvājumus...",
@@ -3112,49 +3115,57 @@ function updateSavedQuotes() {
 
 function updateStatistics() {
 
+  const statusCounts = {
+    draft: 0,
+    sent: 0,
+    accepted: 0,
+    rejected: 0
+  };
+
+  savedQuotes.forEach(quote => {
+    statusCounts[safeStatus(quote.status)] += 1;
+  });
+
   $("statsTotal").textContent = savedQuotes.length;
-
-
-  const acceptedQuotes = savedQuotes.filter(
-    quote => safeStatus(quote.status) === "accepted"
-  );
-
-  $("statsAccepted").textContent = acceptedQuotes.length;
-
+  $("statsAccepted").textContent = statusCounts.accepted;
+  $("statsSent").textContent = statusCounts.sent;
+  $("statsRejected").textContent = statusCounts.rejected;
 
   // Different currencies are displayed separately.
   const totalsByCurrency = {};
 
-
-  acceptedQuotes.forEach(quote => {
-
-    const currency = quote.currency || "EUR";
-
-    totalsByCurrency[currency] =
-      (totalsByCurrency[currency] || 0) +
-      getQuoteTotal(quote);
-
-  });
-
+  savedQuotes
+    .filter(quote => safeStatus(quote.status) === "accepted")
+    .forEach(quote => {
+      const currency = quote.currency || "EUR";
+      totalsByCurrency[currency] =
+        (totalsByCurrency[currency] || 0) + getQuoteTotal(quote);
+    });
 
   const currencies = Object.keys(totalsByCurrency);
-
-
   const valueText = currencies.length === 0
-
     ? formatMoney(0, "EUR")
-
-    : currencies.map(currency => {
-
-        return formatMoney(
-          totalsByCurrency[currency],
-          currency
-        );
-
-      }).join(" · ");
-
+    : currencies.map(currency =>
+        formatMoney(totalsByCurrency[currency], currency)
+      ).join(" · ");
 
   $("statsValue").textContent = valueText;
+
+  // Keep the visual breakdown in sync with the same saved quote data.
+  ["draft", "sent", "accepted", "rejected"].forEach(status => {
+    const suffix = status.charAt(0).toUpperCase() + status.slice(1);
+    const countElement = $(`status${suffix}Count`);
+    const barElement = $(`status${suffix}Bar`);
+    const count = statusCounts[status];
+
+    if (countElement) countElement.textContent = count;
+    if (barElement) {
+      const percentage = savedQuotes.length
+        ? (count / savedQuotes.length) * 100
+        : 0;
+      barElement.style.width = `${percentage}%`;
+    }
+  });
 
 }
 
