@@ -3384,7 +3384,7 @@ function updateSavedQuotes() {
             class="secondary-button"
             data-copy-share="${escapeHTML(quote.id)}"
           >
-            Copy link
+            ${currentLanguage === "ru" ? "Копировать ссылку" : currentLanguage === "lv" ? "Kopēt saiti" : "Copy link"}
           </button>
 
           <button
@@ -3439,7 +3439,7 @@ function updateSavedQuotes() {
         const link = createPublicQuoteLink(quote);
         await navigator.clipboard.writeText(link);
         const original = button.textContent;
-        button.textContent = "Copied!";
+        button.textContent = currentLanguage === "ru" ? "Скопировано!" : currentLanguage === "lv" ? "Nokopēts!" : "Copied!";
         setTimeout(() => { button.textContent = original; }, 1800);
       } catch (error) {
         console.error("Quote link copy failed:", error);
