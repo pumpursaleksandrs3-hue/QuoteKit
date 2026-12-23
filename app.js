@@ -3542,8 +3542,8 @@ function updateSavedQuotes() {
 
 // ==================================================
 // 24. PUBLIC QUOTE SHARING — v0.13.0
-// The quote is encoded into the URL. Anyone with the link can view it.
-// Do not include confidential information in a shared quotation.
+// Public quotations are stored server-side and accessed with random expiring tokens.
+// Anyone with an active link can view the shared customer-facing fields.
 // ==================================================
 
 function getPublicQuotePayload(quote) {
