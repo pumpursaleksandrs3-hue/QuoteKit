@@ -1,6 +1,6 @@
 
 /* ==================================================
-   QUOTEKIT v0.7 — CLOUD DESIGN
+   QUOTEKIT v0.8.4 — CLOUD DESIGN
 ================================================== */
 
 :root {
@@ -1460,3 +1460,52 @@ input[type="file"] {
 .password-recovery-form[hidden] { display: none !important; }
 .password-recovery-form .primary-button { margin-top: 20px; }
 .password-recovery-form .text-button { margin-top: 10px; }
+
+
+/* ==================================================
+   MOBILE POLISH — v0.8.4
+================================================== */
+
+@media (max-width: 650px) {
+  .auth-screen {
+    padding: 16px;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 460px;
+  }
+
+  .saved-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .saved-actions .status-select {
+    grid-column: 1 / -1;
+  }
+
+  .saved-actions button {
+    min-height: 40px;
+    width: 100%;
+  }
+
+  .topbar {
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .topbar-controls {
+    gap: 8px;
+  }
+
+  .topbar-controls > * {
+    max-width: 100%;
+  }
+
+  .panel,
+  .auth-card {
+    overflow-wrap: anywhere;
+  }
+}
