@@ -12,9 +12,10 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const supabaseUrl = Deno.env.get("PROJECT_URL") || "";
+const anonKey = Deno.env.get("PROJECT_ANON_KEY") || "";
+const serviceKey = Deno.env.get("SERVICE_ROLE_KEY") || "";
+if (!supabaseUrl || !anonKey || !serviceKey) throw new Error("Missing PROJECT_URL, PROJECT_ANON_KEY, or SERVICE_ROLE_KEY secret.");
 const admin = createClient(supabaseUrl, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
@@ -150,6 +151,7 @@ Deno.serve(async (req) => {
     return json({ error: "Unknown action." }, 400);
   } catch (error) {
     console.error("QuoteKit share function:", error);
-    return json({ error: "The request could not be completed." }, 500);
+    const details = error instanceof Error ? error.message : String(error);
+    return json({ error: "The request could not be completed.", details }, 500);
   }
 });
