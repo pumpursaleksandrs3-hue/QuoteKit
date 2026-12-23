@@ -1452,3 +1452,5 @@ input[type="file"] {
 }
 
 .text-button{display:block;width:100%;margin-top:12px;padding:8px;background:transparent;border:0;color:var(--accent);font-size:12px;font-weight:700;cursor:pointer}.text-button:hover{text-decoration:underline}
+
+.text-button[hidden]{display:none}
