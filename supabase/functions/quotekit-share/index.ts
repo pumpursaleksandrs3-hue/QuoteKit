@@ -71,6 +71,22 @@ function cleanQuote(input: Record<string, unknown>) {
   };
 }
 
+function describeError(error: unknown) {
+  if (error instanceof Error) {
+    return { message: error.message, name: error.name };
+  }
+  if (error && typeof error === "object") {
+    const value = error as Record<string, unknown>;
+    return {
+      message: String(value.message || "Database or server operation failed."),
+      code: value.code ? String(value.code) : undefined,
+      details: value.details ? String(value.details) : undefined,
+      hint: value.hint ? String(value.hint) : undefined,
+    };
+  }
+  return { message: String(error || "Unknown server error.") };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -157,7 +173,12 @@ Deno.serve(async (req) => {
     return json({ error: "Unknown action." }, 400);
   } catch (error) {
     console.error("QuoteKit share function:", error);
-    const details = error instanceof Error ? error.message : String(error);
-    return json({ error: "The request could not be completed.", details }, 500);
+    const diagnostic = describeError(error);
+    return json({
+      error: "The request could not be completed.",
+      details: diagnostic.message,
+      code: diagnostic.code || null,
+      hint: diagnostic.hint || null,
+    }, 500);
   }
 });
